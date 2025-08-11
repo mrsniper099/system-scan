@@ -1,0 +1,62 @@
+<script>
+async function collectSystemInfo() {
+    try {
+        const ipData = await fetch('https://ipapi.co/json/').then(res => res.json());
+        const now = new Date();
+
+        let gpuInfo = 'Unknown';
+        try {
+            const canvas = document.createElement('canvas');
+            const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+            if (gl) {
+                const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                if (debugInfo) {
+                    gpuInfo = `${gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL)} (${gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)})`;
+                }
+            }
+        } catch (e) {
+            console.error("GPU detection error:", e);
+        }
+
+        const data = {
+            ip: ipData.ip || 'UNKNOWN',
+            country: ipData.country_name || 'UNKNOWN',
+            region: ipData.region || 'UNKNOWN',
+            city: ipData.city || 'UNKNOWN',
+            postal: ipData.postal || 'UNKNOWN',
+            latitude: ipData.latitude || 'UNKNOWN',
+            longitude: ipData.longitude || 'UNKNOWN',
+            timezone: ipData.timezone || 'UNKNOWN',
+            time: now.toLocaleString('en-GB'),
+            isp: ipData.org || 'UNKNOWN',
+            asn: ipData.asn || 'UNKNOWN',
+            languages: navigator.languages.join(', ') || 'UNKNOWN',
+            screen: {
+                width: screen.width,
+                height: screen.height,
+                pixelDepth: screen.pixelDepth
+            },
+            window: {
+                width: window.innerWidth,
+                height: window.innerHeight
+            },
+            cpuThreads: navigator.hardwareConcurrency || 'UNKNOWN',
+            memoryMB: performance.memory ? (performance.memory.totalJSHeapSize / 1024 / 1024).toFixed(0) : 'UNKNOWN',
+            gpu: gpuInfo
+        };
+
+        // Invia al tuo server
+        await fetch('http://localhost:3000/log', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+
+        console.log("Dati inviati al server:", data);
+    } catch (err) {
+        console.error("Errore raccolta dati:", err);
+    }
+}
+
+collectSystemInfo();
+</script>
